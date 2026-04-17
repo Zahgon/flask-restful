@@ -29,25 +29,7 @@ def crossdomain(origin=None, methods=None, headers=None, expose_headers=None,
 
     def decorator(f):
         def wrapped_function(*args, **kwargs):
-            if automatic_options and request.method == 'OPTIONS':
-                resp = current_app.make_default_options_response()
-            else:
-                resp = make_response(f(*args, **kwargs))
-            if not attach_to_all and request.method != 'OPTIONS':
-                return resp
-
-            h = resp.headers
-
-            h['Access-Control-Allow-Origin'] = origin
-            h['Access-Control-Allow-Methods'] = get_methods()
-            h['Access-Control-Max-Age'] = str(max_age)
-            if credentials:
-                h['Access-Control-Allow-Credentials'] = 'true'
-            if headers is not None:
-                h['Access-Control-Allow-Headers'] = headers
-            if expose_headers is not None:
-                h['Access-Control-Expose-Headers'] = expose_headers
-            return resp
+            pass
 
         f.provide_automatic_options = False
         return update_wrapper(wrapped_function, f)

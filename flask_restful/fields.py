@@ -103,7 +103,7 @@ class Raw(object):
                 def format(self, value):
                     return unicode(value).title()
         """
-        return value
+        pass
 
     def output(self, key, obj):
         """Pulls the value for the given key from the object, applies the
@@ -176,19 +176,7 @@ class List(Raw):
 
     def format(self, value):
         # Convert all instances in typed list to container type
-        if isinstance(value, set):
-            value = list(value)
-
-        return [
-            self.container.output(idx,
-                val if (isinstance(val, dict)
-                        or (self.container.attribute
-                            and hasattr(val, self.container.attribute)))
-                        and not isinstance(self.container, Nested)
-                        and not type(self.container) is Raw
-                    else value)
-            for idx, val in enumerate(value)
-        ]
+        pass
 
     def output(self, key, data):
         value = get_value(key if self.attribute is None else self.attribute, data)
@@ -209,10 +197,7 @@ class String(Raw):
     python3.
     """
     def format(self, value):
-        try:
-            return six.text_type(value)
-        except ValueError as ve:
-            raise MarshallingException(ve)
+        pass
 
 
 class Integer(Raw):
@@ -225,12 +210,7 @@ class Integer(Raw):
         super(Integer, self).__init__(default=default, **kwargs)
 
     def format(self, value):
-        try:
-            if value is None:
-                return self.default
-            return int(value)
-        except ValueError as ve:
-            raise MarshallingException(ve)
+        pass
 
 
 class Boolean(Raw):
@@ -241,7 +221,7 @@ class Boolean(Raw):
     ``False``.
     """
     def format(self, value):
-        return bool(value)
+        pass
 
 
 class FormattedString(Raw):
@@ -318,10 +298,7 @@ class Float(Raw):
     """
 
     def format(self, value):
-        try:
-            return float(value)
-        except ValueError as ve:
-            raise MarshallingException(ve)
+        pass
 
 
 class Arbitrary(Raw):
@@ -331,7 +308,7 @@ class Arbitrary(Raw):
     """
 
     def format(self, value):
-        return six.text_type(MyDecimal(value))
+        pass
 
 
 class DateTime(Raw):
@@ -352,17 +329,7 @@ class DateTime(Raw):
         self.dt_format = dt_format
 
     def format(self, value):
-        try:
-            if self.dt_format == 'rfc822':
-                return _rfc822(value)
-            elif self.dt_format == 'iso8601':
-                return _iso8601(value)
-            else:
-                raise MarshallingException(
-                    'Unsupported date format %s' % self.dt_format
-                )
-        except AttributeError as ae:
-            raise MarshallingException(ae)
+        pass
 
 ZERO = MyDecimal()
 
@@ -376,10 +343,7 @@ class Fixed(Raw):
         self.precision = MyDecimal('0.' + '0' * (decimals - 1) + '1')
 
     def format(self, value):
-        dvalue = MyDecimal(value)
-        if not dvalue.is_normal() and dvalue != ZERO:
-            raise MarshallingException('Invalid Fixed precision number.')
-        return six.text_type(dvalue.quantize(self.precision, rounding=ROUND_HALF_EVEN))
+        pass
 
 
 """Alias for :class:`~fields.Fixed`"""
@@ -397,7 +361,7 @@ def _rfc822(dt):
     :type dt: datetime
     :return: A RFC 822 formatted date string
     """
-    return formatdate(timegm(dt.utctimetuple()))
+    pass
 
 
 def _iso8601(dt):
@@ -411,4 +375,4 @@ def _iso8601(dt):
     :type dt: datetime
     :return: A ISO 8601 formatted date string
     """
-    return dt.isoformat()
+    pass

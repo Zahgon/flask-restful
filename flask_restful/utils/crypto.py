@@ -11,25 +11,20 @@ PADDING = b'\1'
 
 
 def pad(data):
-    return data + INTERRUPT + PADDING * (BLOCK_SIZE - (len(data) + 1) % BLOCK_SIZE)
+    pass
 
 
 def strip(data):
-    return data.rstrip(PADDING).rstrip(INTERRUPT)
+    pass
 
 
 def create_cipher(key, seed):
-    if len(seed) != 16:
-        raise ValueError("Choose a seed of 16 bytes")
-    if len(key) != 32:
-        raise ValueError("Choose a key of 32 bytes")
-    return AES.new(key, AES.MODE_CBC, seed)
+    pass
 
 
 def encrypt(plaintext_data, key, seed):
-    plaintext_data = pickle.dumps(plaintext_data, pickle.HIGHEST_PROTOCOL)  # whatever you give me I need to be able to restitute it
-    return b64encode(create_cipher(key, seed).encrypt(pad(plaintext_data)))
+    pass
 
 
 def decrypt(encrypted_data, key, seed):
-    return pickle.loads(strip(create_cipher(key, seed).decrypt(b64decode(encrypted_data))))
+    pass

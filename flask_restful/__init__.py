@@ -45,20 +45,11 @@ def _get_propagate_exceptions_bool(app):
     The default value for Flask's app.config['PROPAGATE_EXCEPTIONS'] is None. In this case return a sensible
     value: self.testing or self.debug.
     """
-    propagate_exceptions = app.config.get(_PROPAGATE_EXCEPTIONS, False)
-    if propagate_exceptions is None:
-        return app.testing or app.debug
-    return propagate_exceptions
+    pass
 
 
 def _handle_flask_propagate_exceptions_config(app, e):
-    propagate_exceptions = _get_propagate_exceptions_bool(app)
-    if not isinstance(e, HTTPException) and propagate_exceptions:
-        exc_type, exc_value, tb = sys.exc_info()
-        if exc_value is e:
-            raise
-        else:
-            raise e
+    pass
 
 
 DEFAULT_REPRESENTATIONS = [('application/json', output_json)]
@@ -137,14 +128,7 @@ class Api(object):
             api.init_app(app)
 
         """
-        # If app is a blueprint, defer the initialization
-        try:
-            app.record(self._deferred_blueprint_init)
-        # Flask.Blueprint has a 'record' attribute, Flask.Api does not
-        except AttributeError:
-            self._init_app(app)
-        else:
-            self.blueprint = app
+        pass
 
     def _complete_url(self, url_part, registration_prefix):
         """This method is used to defer the construction of the final url in
@@ -175,19 +159,7 @@ class Api(object):
         :param view_func: See BlueprintSetupState.add_url_rule
         :param **options: See BlueprintSetupState.add_url_rule
         """
-
-        if callable(rule):
-            rule = rule(blueprint_setup.url_prefix)
-        elif blueprint_setup.url_prefix:
-            rule = blueprint_setup.url_prefix + rule
-        options.setdefault('subdomain', blueprint_setup.subdomain)
-        if endpoint is None:
-            endpoint = view_func.__name__
-        defaults = blueprint_setup.url_defaults
-        if 'defaults' in options:
-            defaults = dict(defaults, **options.pop('defaults'))
-        blueprint_setup.app.add_url_rule(rule, '%s.%s' % (blueprint_setup.blueprint.name, endpoint),
-                                         view_func, defaults=defaults, **options)
+        pass
 
     def _deferred_blueprint_init(self, setup_state):
         """Synchronize prefix between blueprint/api and registration options, then
@@ -202,15 +174,7 @@ class Api(object):
         :type setup_state: flask.blueprints.BlueprintSetupState
 
         """
-
-        self.blueprint_setup = setup_state
-        if setup_state.add_url_rule.__name__ != '_blueprint_setup_add_url_rule_patch':
-            setup_state._original_add_url_rule = setup_state.add_url_rule
-            setup_state.add_url_rule = MethodType(Api._blueprint_setup_add_url_rule_patch,
-                                                  setup_state)
-        if not setup_state.first_registration:
-            raise ValueError('flask-restful blueprints can only be registered once.')
-        self._init_app(setup_state.app)
+        pass
 
     def _init_app(self, app):
         """Perform initialization actions with the given :class:`flask.Flask`
@@ -219,12 +183,7 @@ class Api(object):
         :param app: The flask application object
         :type app: flask.Flask
         """
-        app.handle_exception = partial(self.error_router, app.handle_exception)
-        app.handle_user_exception = partial(self.error_router, app.handle_user_exception)
-
-        if len(self.resources) > 0:
-            for resource, urls, kwargs in self.resources:
-                self._register_view(app, resource, *urls, **kwargs)
+        pass
 
     def owns_endpoint(self, endpoint):
         """Tests if an endpoint name (not path) belongs to this Api.  Takes
@@ -233,13 +192,7 @@ class Api(object):
         :param endpoint: The name of the endpoint being checked
         :return: bool
         """
-
-        if self.blueprint:
-            if endpoint.startswith(self.blueprint.name):
-                endpoint = endpoint.split(self.blueprint.name + '.', 1)[-1]
-            else:
-                return False
-        return endpoint in self.endpoints
+        pass
 
     def _should_use_fr_error_handler(self):
         """ Determine if error should be handled with FR or default Flask
@@ -250,30 +203,11 @@ class Api(object):
 
         :return: bool
         """
-        adapter = current_app.create_url_adapter(request)
-
-        try:
-            adapter.match()
-        except MethodNotAllowed as e:
-            # Check if the other HTTP methods at this url would hit the Api
-            valid_route_method = e.valid_methods[0]
-            rule, _ = adapter.match(method=valid_route_method, return_rule=True)
-            return self.owns_endpoint(rule.endpoint)
-        except NotFound:
-            return self.catch_all_404s
-        except:
-            # Werkzeug throws other kinds of exceptions, such as Redirect
-            pass
+        pass
 
     def _has_fr_route(self):
         """Encapsulating the rules for whether the request was to a Flask endpoint"""
-        # 404's, 405's, which might not have a url_rule
-        if self._should_use_fr_error_handler():
-            return True
-        # for all other errors, just check if FR dispatched the route
-        if not request.url_rule:
-            return False
-        return self.owns_endpoint(request.url_rule.endpoint)
+        pass
 
     def error_router(self, original_handler, e):
         """This function decides whether the error occured in a flask-restful
@@ -290,12 +224,7 @@ class Api(object):
         :type e: Exception
 
         """
-        if self._has_fr_route():
-            try:
-                return self.handle_error(e)
-            except Exception:
-                pass  # Fall through to original handler
-        return original_handler(e)
+        pass
 
     def handle_error(self, e):
         """Error handler for the API transforms a raised exception into a Flask
@@ -305,71 +234,7 @@ class Api(object):
         :type e: Exception
 
         """
-        got_request_exception.send(current_app._get_current_object(), exception=e)
-
-        _handle_flask_propagate_exceptions_config(current_app, e)
-
-        headers = Headers()
-        if isinstance(e, HTTPException):
-            if e.response is not None:
-                # If HTTPException is initialized with a response, then return e.get_response().
-                # This prevents specified error response from being overridden.
-                # e.g., HTTPException(response=Response("Hello World"))
-                resp = e.get_response()
-                return resp
-
-            code = e.code
-            default_data = {
-                'message': getattr(e, 'description', http_status_message(code))
-            }
-            headers = e.get_response().headers
-        else:
-            code = 500
-            default_data = {
-                'message': http_status_message(code),
-            }
-
-        # Werkzeug exceptions generate a content-length header which is added
-        # to the response in addition to the actual content-length header
-        # https://github.com/flask-restful/flask-restful/issues/534
-        remove_headers = ('Content-Length',)
-
-        for header in remove_headers:
-            headers.pop(header, None)
-
-        data = getattr(e, 'data', default_data)
-
-        if code and code >= 500:
-            exc_info = sys.exc_info()
-            if exc_info[1] is None:
-                exc_info = None
-            current_app.log_exception(exc_info)
-
-        error_cls_name = type(e).__name__
-        if error_cls_name in self.errors:
-            custom_data = self.errors.get(error_cls_name, {})
-            code = custom_data.get('status', 500)
-            data.update(custom_data)
-
-        if code == 406 and self.default_mediatype is None:
-            # if we are handling NotAcceptable (406), make sure that
-            # make_response uses a representation we support as the
-            # default mediatype (so that make_response doesn't throw
-            # another NotAcceptable error).
-            supported_mediatypes = list(self.representations.keys())
-            fallback_mediatype = supported_mediatypes[0] if supported_mediatypes else "text/plain"
-            resp = self.make_response(
-                data,
-                code,
-                headers,
-                fallback_mediatype = fallback_mediatype
-            )
-        else:
-            resp = self.make_response(data, code, headers)
-
-        if code == 401:
-            resp = self.unauthorized(resp)
-        return resp
+        pass
 
     def mediatypes_method(self):
         """Return a method that returns a list of mediatypes
@@ -486,11 +351,7 @@ class Api(object):
         """
         @wraps(resource)
         def wrapper(*args, **kwargs):
-            resp = resource(*args, **kwargs)
-            if isinstance(resp, ResponseBase):  # There may be a better way to test
-                return resp
-            data, code, headers = unpack(resp)
-            return self.make_response(data, code, headers=headers)
+            pass
         return wrapper
 
     def url_for(self, resource, **values):
@@ -555,20 +416,11 @@ class Api(object):
                 resp.headers.extend(headers)
                 return resp
         """
-        def wrapper(func):
-            self.representations[mediatype] = func
-            return func
-        return wrapper
+        pass
 
     def unauthorized(self, response):
         """ Given a response, change it to ask for credentials """
-
-        if self.serve_challenge_on_401:
-            realm = current_app.config.get("HTTP_BASIC_AUTH_REALM", "flask-restful")
-            challenge = u"{0} realm=\"{1}\"".format("Basic", realm)
-
-            response.headers['WWW-Authenticate'] = challenge
-        return response
+        pass
 
 
 class Resource(MethodView):
@@ -588,35 +440,7 @@ class Resource(MethodView):
 
         # Taken from flask
         #noinspection PyUnresolvedReferences
-        meth = getattr(self, request.method.lower(), None)
-        if meth is None and request.method == 'HEAD':
-            meth = getattr(self, 'get', None)
-        assert meth is not None, 'Unimplemented method %r' % request.method
-
-        if isinstance(self.method_decorators, Mapping):
-            decorators = self.method_decorators.get(request.method.lower(), [])
-        else:
-            decorators = self.method_decorators
-
-        for decorator in decorators:
-            meth = decorator(meth)
-
-        resp = meth(*args, **kwargs)
-
-        if isinstance(resp, ResponseBase):  # There may be a better way to test
-            return resp
-
-        representations = self.representations or OrderedDict()
-
-        #noinspection PyUnresolvedReferences
-        mediatype = request.accept_mimetypes.best_match(representations, default=None)
-        if mediatype in representations:
-            data, code, headers = unpack(resp)
-            resp = representations[mediatype](data, code, headers)
-            resp.headers['Content-Type'] = mediatype
-            return resp
-
-        return resp
+        pass
 
 
 def marshal(data, fields, envelope=None):
@@ -693,12 +517,7 @@ class marshal_with(object):
     def __call__(self, f):
         @wraps(f)
         def wrapper(*args, **kwargs):
-            resp = f(*args, **kwargs)
-            if isinstance(resp, tuple):
-                data, code, headers = unpack(resp)
-                return marshal(data, self.fields, self.envelope), code, headers
-            else:
-                return marshal(resp, self.fields, self.envelope)
+            pass
         return wrapper
 
 
@@ -728,11 +547,6 @@ class marshal_with_field(object):
     def __call__(self, f):
         @wraps(f)
         def wrapper(*args, **kwargs):
-            resp = f(*args, **kwargs)
-
-            if isinstance(resp, tuple):
-                data, code, headers = unpack(resp)
-                return self.field.format(data), code, headers
-            return self.field.format(resp)
+            pass
 
         return wrapper

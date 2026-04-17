@@ -32,12 +32,7 @@ def url(value):
     :returns: The URL if valid.
     :raises: ValueError
     """
-    if not url_regex.search(value):
-        message = u"{0} is not a valid URL".format(value)
-        if url_regex.search('http://' + value):
-            message += u". Did you mean: http://{0}".format(value)
-        raise ValueError(message)
-    return value
+    pass
 
 
 class regex(object):
@@ -88,55 +83,18 @@ def _normalize_interval(start, end, value):
         - start: A date or datetime
         - end: A date or datetime
     """
-    if not isinstance(start, datetime):
-        start = datetime.combine(start, START_OF_DAY)
-        end = datetime.combine(end, START_OF_DAY)
-
-    if start.tzinfo is None:
-        start = pytz.UTC.localize(start)
-        end = pytz.UTC.localize(end)
-    else:
-        start = start.astimezone(pytz.UTC)
-        end = end.astimezone(pytz.UTC)
-
-    return start, end
+    pass
 
 
 def _expand_datetime(start, value):
-    if not isinstance(start, datetime):
-        # Expand a single date object to be the interval spanning
-        # that entire day.
-        end = start + timedelta(days=1)
-    else:
-        # Expand a datetime based on the finest resolution provided
-        # in the original input string.
-        time = value.split('T')[1]
-        time_without_offset = re.sub('[+-].+', '', time)
-        num_separators = time_without_offset.count(':')
-        if num_separators == 0:
-            # Hour resolution
-            end = start + timedelta(hours=1)
-        elif num_separators == 1:
-            # Minute resolution:
-            end = start + timedelta(minutes=1)
-        else:
-            # Second resolution
-            end = start + timedelta(seconds=1)
-
-    return end
+    pass
 
 
 def _parse_interval(value):
     """Do some nasty try/except voodoo to get some sort of datetime
     object(s) out of the string.
     """
-    try:
-        return sorted(aniso8601.parse_interval(value))
-    except ValueError:
-        try:
-            return aniso8601.parse_datetime(value), None
-        except ValueError:
-            return aniso8601.parse_date(value), None
+    pass
 
 
 def iso8601interval(value, argument='argument'):
@@ -166,55 +124,26 @@ def iso8601interval(value, argument='argument'):
     :rtype: A tuple (datetime, datetime)
     :raises: ValueError, if the interval is invalid.
     """
-
-    try:
-        start, end = _parse_interval(value)
-
-        if end is None:
-            end = _expand_datetime(start, value)
-
-        start, end = _normalize_interval(start, end, value)
-
-    except ValueError:
-        raise ValueError(
-            "Invalid {arg}: {value}. {arg} must be a valid ISO8601 "
-            "date/time interval.".format(arg=argument, value=value),
-        )
-
-    return start, end
+    pass
 
 
 def date(value):
     """Parse a valid looking date in the format YYYY-mm-dd"""
-    date = datetime.strptime(value, "%Y-%m-%d")
-    return date
+    pass
 
 
 def _get_integer(value):
-    try:
-        return int(value)
-    except (TypeError, ValueError):
-        raise ValueError('{0} is not a valid integer'.format(value))
+    pass
 
 
 def natural(value, argument='argument'):
     """ Restrict input type to the natural numbers (0, 1, 2, 3...) """
-    value = _get_integer(value)
-    if value < 0:
-        error = ('Invalid {arg}: {value}. {arg} must be a non-negative '
-                 'integer'.format(arg=argument, value=value))
-        raise ValueError(error)
-    return value
+    pass
 
 
 def positive(value, argument='argument'):
     """ Restrict input type to the positive integers (1, 2, 3...) """
-    value = _get_integer(value)
-    if value < 1:
-        error = ('Invalid {arg}: {value}. {arg} must be a positive '
-                 'integer'.format(arg=argument, value=value))
-        raise ValueError(error)
-    return value
+    pass
 
 
 class int_range(object):
@@ -241,17 +170,7 @@ def boolean(value):
     already a native python boolean, and will be passed through without
     further parsing.
     """
-    if isinstance(value, bool):
-        return value
-
-    if not value:
-        raise ValueError("boolean type must be non-null")
-    value = value.lower()
-    if value in ('true', '1',):
-        return True
-    if value in ('false', '0',):
-        return False
-    raise ValueError("Invalid literal for boolean(): {0}".format(value))
+    pass
 
 
 def datetime_from_rfc822(datetime_str):
@@ -265,7 +184,7 @@ def datetime_from_rfc822(datetime_str):
     :type datetime_str: str
     :return: A datetime
     """
-    return datetime.fromtimestamp(mktime_tz(parsedate_tz(datetime_str)), pytz.utc)
+    pass
 
 
 def datetime_from_iso8601(datetime_str):
@@ -279,4 +198,4 @@ def datetime_from_iso8601(datetime_str):
     :type datetime_str: str
     :return: A datetime
     """
-    return aniso8601.parse_datetime(datetime_str)
+    pass
